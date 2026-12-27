@@ -72,7 +72,22 @@ footer{text-align:center;color:#778195;font-size:12px;padding:25px}
 
 <button class="add" type="submit">保存体重</button>
 </form>
+<h2>📊 体重变化趋势</h2>
 
+<div style="display:flex;gap:8px;margin:12px 0;flex-wrap:wrap;">
+  <button type="button" onclick="setWeightRange(7)">近7天</button>
+  <button type="button" onclick="setWeightRange(30)">近30天</button>
+  <button type="button" onclick="setWeightRange(0)">全部</button>
+</div>
+
+<div style="width:100%;overflow:hidden;">
+  <svg id="weightChartSvg"
+       viewBox="0 0 600 260"
+       style="width:100%;height:auto;display:block;">
+  </svg>
+</div>
+
+<p id="weightChartInfo">体重变化趋势将在这里显示</p>
 <h2>📈 体重记录历史</h2>
 <div id="weightRecords">还没有体重记录</div>
 </section>
