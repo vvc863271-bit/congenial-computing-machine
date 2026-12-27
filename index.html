@@ -193,26 +193,46 @@ localStorage.setItem(key,JSON.stringify(records));
 render();
 }
 function exportBackup(){
-  const data=JSON.stringify(records,null,2);
-  const blob=new Blob([data],{type:"application/json"});
+  const backup={
+    version:2,
+    exportedAt:new Date().toISOString(),
+    records:records,
+    weights:weights
+  };
+
+  const blob=new Blob(
+    [JSON.stringify(backup,null,2)],
+    {type:"application/json"}
+  );
+
   const url=URL.createObjectURL(blob);
   const a=document.createElement("a");
   a.href=url;
-  a.download="我的健身数据备份.json";
+  a.download="我的健身完整数据备份.json";
   a.click();
   URL.revokeObjectURL(url);
-  alert("备份文件已导出！");
+
+  alert("训练和体重数据已备份！");
 }
 
 function importBackup(event){
   const file=event.target.files[0];
   if(!file)return;
+
   const reader=new FileReader();
+
   reader.onload=function(){
     try{
       const data=JSON.parse(reader.result);
-      if(!Array.isArray(data))throw new Error();
-      const valid=data.every(r=>
+
+      const importedRecords=Array.isArray(data)?data:data.records;
+      const importedWeights=Array.isArray(data)?[]:(data.weights||[]);
+
+      if(!Array.isArray(importedRecords)||!Array.isArray(importedWeights)){
+        throw new Error();
+      }
+
+      const validRecords=importedRecords.every(r=>
         r&&typeof r.date==="string"&&
         typeof r.exercise==="string"&&
         Number.isFinite(Number(r.weight))&&
@@ -220,17 +240,42 @@ function importBackup(event){
         Number.isFinite(Number(r.reps))&&
         typeof r.part==="string"
       );
-      if(!valid)throw new Error();
-      if(!confirm("导入会替换当前训练记录，确定继续吗？"))return;
-      records=data;
+
+      const validWeights=importedWeights.every(w=>
+        w&&typeof w.date==="string"&&
+        Number.isFinite(Number(w.weight))&&
+        Number(w.weight)>0
+      );
+
+      if(!validRecords||!validWeights)throw new Error();
+
+      const message=Array.isArray(data)
+        ?"这是旧版训练备份。恢复后会替换当前训练记录，体重记录保持不变。确定继续吗？"
+        :"导入会替换当前训练和体重记录，确定继续吗？";
+
+      if(!confirm(message))return;
+
+      records=importedRecords;
       localStorage.setItem(key,JSON.stringify(records));
+
+      if(!Array.isArray(data)){
+        weights=importedWeights;
+        localStorage.setItem(weightKey,JSON.stringify(weights));
+      }
+
       render();
-      alert("训练数据恢复成功！");
+      renderWeights();
+      renderWeightChart();
+
+      alert("健身数据恢复成功！");
+
     }catch(e){
       alert("文件格式不正确，无法恢复。");
     }
+
     event.target.value="";
   };
+
   reader.readAsText(file);
 }
 const weightKey="myFitnessWeights";
