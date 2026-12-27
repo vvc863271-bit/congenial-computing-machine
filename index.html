@@ -45,6 +45,37 @@ footer{text-align:center;color:#778195;font-size:12px;padding:25px}
 <button type="button" onclick="document.getElementById('backupFile').click()">恢复训练数据</button>
 <input id="backupFile" type="file" accept=".json,application/json" hidden onchange="importBackup(event)">
 </section>
+<section class="panel">
+<h2>⚖️ 我的身体数据</h2>
+
+<div class="stats">
+<div class="stat">
+<span>最近体重（kg）</span>
+<strong id="currentWeight">--</strong>
+</div>
+<div class="stat">
+<span>历史最低（kg）</span>
+<strong id="lowestWeight">--</strong>
+</div>
+<div class="stat">
+<span>记录次数</span>
+<strong id="weightCount">0</strong>
+</div>
+</div>
+
+<form id="weightForm">
+<label>记录日期</label>
+<input type="date" id="weightDate" required>
+
+<label>体重（kg）</label>
+<input type="number" id="bodyWeight" min="1" max="500" step="0.1" placeholder="例如：70.5" required>
+
+<button class="add" type="submit">保存体重</button>
+</form>
+
+<h2>📈 体重记录历史</h2>
+<div id="weightRecords">还没有体重记录</div>
+</section>
 <div class="stats">
 <div class="stat"><span>训练次数</span><strong id="count">0</strong></div>
 <div class="stat"><span>训练总量（kg）</span><strong id="volume">0</strong></div>
@@ -187,6 +218,77 @@ function importBackup(event){
   };
   reader.readAsText(file);
 }
+const weightKey="myFitnessWeights";
+let weights=JSON.parse(localStorage.getItem(weightKey)||"[]");
+
+const weightDate=document.getElementById("weightDate");
+weightDate.value=new Date().toLocaleDateString("en-CA");
+
+function renderWeights(){
+ const sorted=[...weights].sort((a,b)=>a.date.localeCompare(b.date));
+ const latest=sorted[sorted.length-1];
+
+ document.getElementById("currentWeight").textContent=
+ latest?latest.weight:"--";
+
+ document.getElementById("lowestWeight").textContent=
+ sorted.length?Math.min(...sorted.map(x=>x.weight)):"--";
+
+ document.getElementById("weightCount").textContent=weights.length;
+
+ const box=document.getElementById("weightRecords");
+
+ if(!sorted.length){
+ box.textContent="还没有体重记录";
+ return;
+ }
+
+ box.innerHTML=sorted.slice().reverse().map((x,i)=>`
+ <div class="record">
+ <div>
+ <b>${x.weight} kg</b>
+ <small>${x.date}</small>
+ </div>
+ <button class="delete" onclick="deleteWeight('${x.id}')">删除</button>
+ </div>
+ `).join("");
+}
+
+document.getElementById("weightForm").addEventListener("submit",function(e){
+ e.preventDefault();
+
+ const date=weightDate.value;
+ const value=Number(document.getElementById("bodyWeight").value);
+
+ if(!date||!Number.isFinite(value)||value<=0)return;
+
+ const existing=weights.find(x=>x.date===date);
+
+ if(existing){
+ existing.weight=value;
+ }else{
+ weights.push({
+ id:Date.now().toString(),
+ date:date,
+ weight:value
+ });
+ }
+
+ localStorage.setItem(weightKey,JSON.stringify(weights));
+ this.reset();
+ weightDate.value=new Date().toLocaleDateString("en-CA");
+ renderWeights();
+});
+
+function deleteWeight(id){
+ if(!confirm("确定删除这条体重记录吗？"))return;
+
+ weights=weights.filter(x=>x.id!==id);
+ localStorage.setItem(weightKey,JSON.stringify(weights));
+ renderWeights();
+}
+
+renderWeights();
 render();
 </script>
 </body>
