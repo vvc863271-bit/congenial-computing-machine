@@ -1,12 +1,147 @@
+
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <title>我的第一个网站</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>我的健身记录</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#10131b;color:#f5f5f5;font-family:Arial,"Microsoft YaHei",sans-serif;padding:20px}
+.container{max-width:850px;margin:auto}
+header{padding:25px 0}
+.tag{color:#a3e635;font-size:13px;letter-spacing:2px}
+h1{font-size:32px;margin:12px 0}
+p{color:#a5adbd}
+.panel{background:#1b2130;border:1px solid #30394b;border-radius:16px;padding:20px;margin:16px 0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{background:#242c3c;padding:16px;border-radius:12px}
+.stat strong{display:block;font-size:25px;color:#a3e635;margin-top:8px}
+.stat span{font-size:12px;color:#a5adbd}
+h2{font-size:19px;margin-top:0}
+input,select{width:100%;padding:13px;background:#111722;border:1px solid #394458;border-radius:9px;color:white;font-size:15px;margin:7px 0 14px}
+label{font-size:13px;color:#cbd5e1}
+button{border:0;border-radius:9px;padding:13px 18px;font-size:15px;font-weight:bold;cursor:pointer}
+.add{width:100%;background:#a3e635;color:#17200a}
+.delete{background:#3a2630;color:#ff9ca9;padding:8px 12px;font-size:12px}
+.record{border-top:1px solid #394458;padding:15px 0;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.record b{display:block;margin-bottom:7px}
+.record small{color:#a5adbd}
+footer{text-align:center;color:#778195;font-size:12px;padding:25px}
+@media(max-width:450px){body{padding:13px}.stats{gap:7px}.stat{padding:11px}.stat strong{font-size:21px}h1{font-size:27px}}
+</style>
 </head>
 <body>
-    <h1>你好，世界！</h1>
-    <p>这是我制作的第一个网站。</p>
-    <p>我正在学习编程！</p>
+<div class="container">
+<header>
+<div class="tag">MY FITNESS JOURNEY</div>
+<h1>💪 我的健身空间</h1>
+<p>坚持训练，记录每一次进步。</p>
+</header>
+
+<div class="stats">
+<div class="stat"><span>训练次数</span><strong id="count">0</strong></div>
+<div class="stat"><span>训练总量（kg）</span><strong id="volume">0</strong></div>
+<div class="stat"><span>训练动作</span><strong id="moves">0</strong></div>
+</div>
+
+<section class="panel">
+<h2>＋ 添加训练记录</h2>
+<form id="form">
+<label>训练日期</label>
+<input type="date" id="date" required>
+
+<label>训练部位</label>
+<select id="part">
+<option>胸部</option>
+<option>背部</option>
+<option>肩部</option>
+<option>腿部</option>
+<option>手臂</option>
+<option>腹部</option>
+<option>有氧</option>
+<option>全身</option>
+</select>
+
+<label>训练动作</label>
+<input id="exercise" placeholder="例如：杠铃卧推" required>
+
+<label>重量（kg）</label>
+<input id="weight" type="number" min="0" step="0.5" placeholder="例如：60" required>
+
+<label>组数</label>
+<input id="sets" type="number" min="1" placeholder="例如：4" required>
+
+<label>每组次数</label>
+<input id="reps" type="number" min="1" placeholder="例如：10" required>
+
+<button class="add" type="submit">保存训练记录</button>
+</form>
+</section>
+
+<section class="panel">
+<h2>📈 我的训练历史</h2>
+<div id="records"><p>还没有训练记录，开始你的第一次训练吧！</p></div>
+</section>
+
+<footer>MY FITNESS · 每一次坚持都值得记录</footer>
+</div>
+
+<script>
+const key="myFitnessRecords";
+let records=JSON.parse(localStorage.getItem(key)||"[]");
+
+const dateInput=document.getElementById("date");
+dateInput.value=new Date().toLocaleDateString("en-CA");
+
+function render(){
+document.getElementById("count").textContent=records.length;
+document.getElementById("volume").textContent=
+Math.round(records.reduce((s,r)=>s+r.weight*r.sets*r.reps,0)).toLocaleString();
+document.getElementById("moves").textContent=
+new Set(records.map(r=>r.exercise)).size;
+
+const box=document.getElementById("records");
+if(!records.length){
+box.innerHTML="<p>还没有训练记录，开始你的第一次训练吧！</p>";
+return;
+}
+box.innerHTML=records.map((r,i)=>`
+<div class="record">
+<div>
+<b>${r.exercise} · ${r.part}</b>
+<small>${r.date}　${r.weight}kg × ${r.sets}组 × ${r.reps}次</small>
+</div>
+<button class="delete" onclick="removeRecord(${i})">删除</button>
+</div>`).join("");
+}
+
+document.getElementById("form").addEventListener("submit",function(e){
+e.preventDefault();
+const r={
+date:dateInput.value,
+part:document.getElementById("part").value,
+exercise:document.getElementById("exercise").value.trim(),
+weight:Number(document.getElementById("weight").value),
+sets:Number(document.getElementById("sets").value),
+reps:Number(document.getElementById("reps").value)
+};
+if(!r.exercise||r.weight<0||r.sets<1||r.reps<1)return;
+records.unshift(r);
+localStorage.setItem(key,JSON.stringify(records));
+this.reset();
+dateInput.value=new Date().toLocaleDateString("en-CA");
+render();
+});
+
+function removeRecord(i){
+if(!confirm("确定删除这条训练记录吗？"))return;
+records.splice(i,1);
+localStorage.setItem(key,JSON.stringify(records));
+render();
+}
+
+render();
+</script>
 </body>
 </html>
