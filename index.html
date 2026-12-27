@@ -38,7 +38,13 @@ footer{text-align:center;color:#778195;font-size:12px;padding:25px}
 <h1>💪 我的健身空间</h1>
 <p>坚持训练，记录每一次进步。</p>
 </header>
-
+<section class="panel">
+<h2>🛡️ 数据安全中心</h2>
+<button class="add" type="button" onclick="exportBackup()">下载训练数据备份</button>
+<br><br>
+<button type="button" onclick="document.getElementById('backupFile').click()">恢复训练数据</button>
+<input id="backupFile" type="file" accept=".json,application/json" hidden onchange="importBackup(event)">
+</section>
 <div class="stats">
 <div class="stat"><span>训练次数</span><strong id="count">0</strong></div>
 <div class="stat"><span>训练总量（kg）</span><strong id="volume">0</strong></div>
@@ -140,7 +146,47 @@ records.splice(i,1);
 localStorage.setItem(key,JSON.stringify(records));
 render();
 }
+function exportBackup(){
+  const data=JSON.stringify(records,null,2);
+  const blob=new Blob([data],{type:"application/json"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;
+  a.download="我的健身数据备份.json";
+  a.click();
+  URL.revokeObjectURL(url);
+  alert("备份文件已导出！");
+}
 
+function importBackup(event){
+  const file=event.target.files[0];
+  if(!file)return;
+  const reader=new FileReader();
+  reader.onload=function(){
+    try{
+      const data=JSON.parse(reader.result);
+      if(!Array.isArray(data))throw new Error();
+      const valid=data.every(r=>
+        r&&typeof r.date==="string"&&
+        typeof r.exercise==="string"&&
+        Number.isFinite(Number(r.weight))&&
+        Number.isFinite(Number(r.sets))&&
+        Number.isFinite(Number(r.reps))&&
+        typeof r.part==="string"
+      );
+      if(!valid)throw new Error();
+      if(!confirm("导入会替换当前训练记录，确定继续吗？"))return;
+      records=data;
+      localStorage.setItem(key,JSON.stringify(records));
+      render();
+      alert("训练数据恢复成功！");
+    }catch(e){
+      alert("文件格式不正确，无法恢复。");
+    }
+    event.target.value="";
+  };
+  reader.readAsText(file);
+}
 render();
 </script>
 </body>
